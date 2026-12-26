@@ -1,0 +1,10 @@
+{
+  "name": "tstudio-clone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "100% faithful local clone of T Studio (tstudio.cyou) — T-Toons Cartoon Studio & T-Motions Graphics Studio",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
