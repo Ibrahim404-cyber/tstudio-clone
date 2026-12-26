@@ -7,18 +7,28 @@ let configPromise = null;
 function getConfig() {
   if (!configPromise) {
     configPromise = fetch("/api/config", { cache: "no-store" })
-      .then((r) => {
-        if (!r.ok) throw new Error("Missing /api/config (set SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY)");
-        return r.json();
-      })
-      .then((cfg) => {
-        if (!cfg?.supabaseUrl || !cfg?.supabaseKey) {
-          throw new Error("Incomplete Supabase config from /api/config");
+      .then(async (r) => {
+        const ct = r.headers.get("content-type") || "";
+        const text = await r.text();
+        if (!r.ok || !ct.includes("application/json")) {
+          let detail = text.slice(0, 160);
+          try {
+            const j = JSON.parse(text);
+            detail = j.error || detail;
+          } catch {}
+          throw new Error(`Config error (${r.status}): ${detail || "Check SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY"}`);
         }
-        return {
-          url: cfg.supabaseUrl.replace(/\/+$/, ""),
-          key: cfg.supabaseKey,
-        };
+        const cfg = JSON.parse(text);
+        const url = String(cfg?.supabaseUrl || "").trim().replace(/^=+\s*/, "").replace(/\/+$/, "");
+        const key = String(cfg?.supabaseKey || "").trim().replace(/^=+\s*/, "");
+        if (!url || !key) {
+          throw new Error("Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY in /api/config");
+        }
+        return { url, key };
+      })
+      .catch((err) => {
+        configPromise = null;
+        throw err;
       });
   }
   return configPromise;
